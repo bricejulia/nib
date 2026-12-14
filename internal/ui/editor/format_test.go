@@ -152,3 +152,23 @@ func TestFormatStaleResponseIgnoredAfterTabSwitch(t *testing.T) {
 		t.Error("stale formatting response was applied to the wrong tab")
 	}
 }
+
+func TestFormatWithoutServerExplainsWhy(t *testing.T) {
+	for _, tc := range []struct {
+		status lsp.ServerStatus
+		want   string
+	}{
+		{lsp.StatusNone, "no language server configured for go"},
+		{lsp.StatusNotRunning, "go language server isn't running"},
+	} {
+		fake := &fakeLSP{notReadyStatus: tc.status}
+		v, _ := formatFixture(t, fake)
+		v.HandleKey(layout.Key{Text: "F"})
+		if fake.formatDispatched {
+			t.Fatal("no request should be sent without a ready server")
+		}
+		if !strings.Contains(v.notice, tc.want) {
+			t.Errorf("notice = %q, want it to mention %q", v.notice, tc.want)
+		}
+	}
+}

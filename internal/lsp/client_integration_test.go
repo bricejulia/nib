@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -471,4 +472,56 @@ func TestRealGoplsSeesEditsToUnopenedFiles(t *testing.T) {
 		t.Fatalf("didChangeWatchedFiles: %v", err)
 	}
 	waitFor("main.go's diagnostics to clear", func(p PublishDiagnosticsParams) bool { return len(p.Diagnostics) == 0 })
+}
+
+// TestRealJSONServerFormatsDocument proves "F" works on a .json file with
+// the built-in default server: the server is spawned with the
+// initializationOptions it needs to offer formatting, and its edits turn
+// minified JSON into indented JSON.
+func TestRealJSONServerFormatsDocument(t *testing.T) {
+	command := DefaultServers["json"]
+	if _, err := exec.LookPath(command[0]); err != nil {
+		t.Skip(command[0] + " not installed; skipping real language-server integration test")
+	}
+	dir := t.TempDir()
+	path := filepath.Join(dir, "data.json")
+	source := `{"a":1,"b":[true,null],"c":{"d":"e"}}`
+	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	c, err := newClient(dir, command, nil)
+	if err != nil {
+		t.Fatalf("newClient: %v", err)
+	}
+	defer func() { _ = c.Close() }()
+	if err := c.didOpen(path, "json", source, 1); err != nil {
+		t.Fatalf("didOpen: %v", err)
+	}
+
+	edits, err := c.formatting(path, 2, true)
+	if err != nil {
+		t.Fatalf("formatting: %v", err)
+	}
+	if len(edits) == 0 {
+		t.Fatal("expected formatting edits for minified JSON, got none")
+	}
+	// Every edit should only insert or replace whitespace.
+	for _, e := range edits {
+		if strings.TrimSpace(e.NewText) != "" {
+			t.Errorf("unexpected non-whitespace edit %q", e.NewText)
+		}
+	}
+	if !hasNewlineEdit(edits, "\n  ") {
+		t.Errorf("expected an edit indenting with two spaces, got %+v", edits)
+	}
+}
+
+func hasNewlineEdit(edits []TextEdit, want string) bool {
+	for _, e := range edits {
+		if strings.HasPrefix(e.NewText, want) {
+			return true
+		}
+	}
+	return false
 }

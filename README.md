@@ -105,7 +105,8 @@ default terminal or the one you pick with `--terminal`. See
 
 Requires Go 1.24+. For LSP features, install the relevant language server —
 `gopls` for Go, `intelephense` or `phpactor` for PHP,
-`typescript-language-server` for TypeScript/JavaScript/JSX/TSX, and any other
+`typescript-language-server` for TypeScript/JavaScript/JSX/TSX,
+`vscode-json-language-server` for JSON, and any other
 via one config line (see [Language servers](#language-servers)). nib finds
 it on `PATH` and degrades gracefully to its tree-sitter features if it isn't
 there.
@@ -596,7 +597,8 @@ lsp = <language> = <command args...>
 The language name is the one nib's grammar detection reports, which is shown
 in the status bar. These merge over the built-in defaults (`go` → `gopls`,
 `php` → `intelephense --stdio`, `javascript`/`typescript`/`tsx` →
-`typescript-language-server --stdio`), so a config line wins:
+`typescript-language-server --stdio`, `json` →
+`vscode-json-language-server --stdio`), so a config line wins:
 
 ```
 lsp = php    = phpactor language-server     # prefer the open-source PHP server
@@ -621,7 +623,9 @@ you which case you're in:
 Installing the PHP servers: `npm i -g intelephense`, or see
 [Phpactor's install docs](https://phpactor.readthedocs.io/en/master/usage/standalone.html).
 Installing the TypeScript/JavaScript server:
-`npm i -g typescript-language-server typescript`.
+`npm i -g typescript-language-server typescript`. Installing the JSON
+server (which also formats JSON with `F`; typescript-language-server doesn't
+handle `.json` files): `npm i -g vscode-langservers-extracted`.
 
 ## Development
 
