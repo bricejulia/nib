@@ -737,7 +737,11 @@ func (v *View) activate() {
 		if !wasLoaded && v.OnDirExpanded != nil {
 			v.OnDirExpanded(n.realPath())
 		}
-		n.Expanded = !n.Expanded
+		if n.Expanded {
+			collapseTree(n)
+		} else {
+			n.Expanded = true
+		}
 		v.dirty = true
 		return
 	}
@@ -840,7 +844,7 @@ func (v *View) collapse() {
 	}
 	n := v.rows[v.cursor].Node
 	if n.IsDir && n.Expanded {
-		n.Expanded = false
+		collapseTree(n)
 		v.dirty = true
 		return
 	}
@@ -849,10 +853,22 @@ func (v *View) collapse() {
 	if parent == nil || parent == v.activeRoot() {
 		return
 	}
-	parent.Expanded = false
+	collapseTree(parent)
 	v.dirty = true
 	v.ensureFresh()
 	v.selectNode(parent)
+}
+
+// collapseTree closes n and every directory beneath it, so re-expanding n
+// later shows only its direct children rather than resurrecting whatever
+// subfolders happened to be open before the collapse.
+func collapseTree(n *Node) {
+	n.Expanded = false
+	for _, c := range n.Children {
+		if c.IsDir && c.Expanded {
+			collapseTree(c)
+		}
+	}
 }
 
 // selectNode puts the cursor on n's row, if n has one.
