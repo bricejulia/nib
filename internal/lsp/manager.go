@@ -29,12 +29,18 @@ import (
 // the standard community TS/JS server. There's no separate entry for JSX:
 // grammar detection resolves .jsx to the "javascript" language same as .js,
 // so the "javascript" entry already covers it.
+//
+// JSON gets its own server, vscode-json-language-server (from the
+// vscode-langservers-extracted npm package): typescript-language-server
+// doesn't handle .json documents, so without this "F" on a JSON file had
+// nothing to ask.
 var DefaultServers = map[string][]string{
 	"go":         {"gopls"},
 	"php":        {"intelephense", "--stdio"},
 	"javascript": {"typescript-language-server", "--stdio"},
 	"typescript": {"typescript-language-server", "--stdio"},
 	"tsx":        {"typescript-language-server", "--stdio"},
+	"json":       {"vscode-json-language-server", "--stdio"},
 }
 
 // DiagnosticsEvent is posted to the UI goroutine when a server publishes

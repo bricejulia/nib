@@ -65,6 +65,10 @@ func Template(scopes []Scope) string {
 #   lsp = typescript = typescript-language-server --stdio   # npm i -g typescript-language-server typescript
 #   lsp = typescript = vtsls --stdio                        # alternative wrapper around VS Code's tsserver
 #
+# JSON (nib defaults to vscode-json-language-server, which also formats
+# with "F"; typescript-language-server doesn't handle .json files):
+#   lsp = json = vscode-json-language-server --stdio   # npm i -g vscode-langservers-extracted
+#
 # Some other common servers:
 #   lsp = python = pyright-langserver --stdio
 #   lsp = rust   = rust-analyzer

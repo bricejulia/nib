@@ -23,6 +23,7 @@ func (v *View) triggerFormat() {
 	}
 	lang := languageFor(t.path)
 	if lang == "" || !v.lsp.Ready(lang) {
+		v.notice = noFormatterNotice(lang, v.lsp.Status(lang))
 		return
 	}
 	v.lsp.Formatting(t.path, lang, tabWidthOf(t), t.buf.IndentUseSpaces, func(edits []lsp.TextEdit, ok bool) {
@@ -34,6 +35,19 @@ func (v *View) triggerFormat() {
 		}
 		v.applyTextEdits(t, edits, nil)
 	})
+}
+
+// noFormatterNotice says why "F" did nothing, so a keypress with no
+// server to ask doesn't look like a silent failure.
+func noFormatterNotice(lang string, status lsp.ServerStatus) string {
+	switch {
+	case lang == "":
+		return "Can't format: unknown file type"
+	case status == lsp.StatusNotRunning:
+		return "Can't format: the " + lang + " language server isn't running"
+	default:
+		return "Can't format: no language server configured for " + lang
+	}
 }
 
 // applyTextEdits rewrites t.buf's Lines by applying every edit in edits,
