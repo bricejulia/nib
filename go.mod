@@ -2,6 +2,8 @@ module github.com/bricejulia/nib
 
 go 1.27
 
+toolchain go1.27.5
+
 require (
 	github.com/fsnotify/fsnotify v1.10.1
 	github.com/mattn/go-runewidth v0.0.27
