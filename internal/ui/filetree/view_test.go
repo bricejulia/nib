@@ -1,6 +1,8 @@
 package filetree
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -439,5 +441,49 @@ func TestViewChangesModeCollapseSurvivesRefresh(t *testing.T) {
 	}
 	if v.rows[v.cursor].Node.Name != "sub" {
 		t.Fatalf("cursor should follow sub across the rebuild, got %s", v.rows[v.cursor].Node.Name)
+	}
+}
+
+// Collapsing a directory closes its open subdirectories too, so expanding
+// it again shows only its direct children, not the old nested state.
+func TestViewCollapseThenExpandDoesNotReopenNestedDirectories(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "outer", "inner"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "outer", "inner", "deep.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	v := New(root)
+	w := newFakeWindow(40, 10)
+	v.Render(w)
+
+	v.HandleKey(enterKey()) // expand "outer"
+	v.Render(w)
+	v.HandleKey(downKey())  // onto "inner"
+	v.HandleKey(enterKey()) // expand "inner"
+	v.Render(w)
+	if !strings.Contains(strings.Join(w.lines, "\n"), "deep.txt") {
+		t.Fatalf("expected deep.txt visible after expanding inner:\n%s", strings.Join(w.lines, "\n"))
+	}
+
+	for _, collapseWith := range []layout.Key{leftKey(), enterKey()} {
+		v.HandleKey(upKey()) // back onto "outer"
+		v.HandleKey(collapseWith)
+		v.Render(w)
+		v.HandleKey(enterKey()) // re-expand "outer"
+		v.Render(w)
+
+		joined := strings.Join(w.lines, "\n")
+		if !strings.Contains(joined, "inner") {
+			t.Fatalf("expected inner listed after re-expanding outer:\n%s", joined)
+		}
+		if strings.Contains(joined, "deep.txt") {
+			t.Errorf("inner should come back collapsed after re-expanding outer:\n%s", joined)
+		}
+		// Re-open inner for the next iteration.
+		v.HandleKey(downKey())
+		v.HandleKey(enterKey())
+		v.Render(w)
 	}
 }
